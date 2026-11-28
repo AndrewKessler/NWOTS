@@ -109,9 +109,14 @@ pub fn render_world<'a>(
 
         for y in 0..HEIGHT as usize {
             let vertical =
-                y as f32 - HEIGHT as f32 / 2.0 - pitch_offset;
+                y as f32 - HEIGHT as f32 / 2.0;
 
-            let sky_z = -vertical / focal_length;
+            let vertical_ray_angle =
+                (vertical / focal_length).atan()
+                    - player.pitch;
+
+            let sky_z =
+                -vertical_ray_angle.tan();
 
             for (x, ray_dir) in workspace.ray_directions.iter().enumerate() {
                 let direction =
@@ -210,21 +215,37 @@ pub fn render_world<'a>(
         workspace.zbuffer[x] =
             corrected_distance;
 
+        // Project the wall's floor and ceiling edges using the same
+        // angular camera model as the floor/ceiling rays.
+        let half_wall_angle =
+            (32.0 / corrected_distance.max(1.0)).atan();
+
+        let top_angle =
+            (player.pitch - half_wall_angle)
+                .clamp(-1.5533, 1.5533);
+
+        let bottom_angle =
+            (player.pitch + half_wall_angle)
+                .clamp(-1.5533, 1.5533);
+
+        let wall_top_f =
+            HEIGHT as f32 / 2.0
+                + focal_length * top_angle.tan();
+
+        let wall_bottom_f =
+            HEIGHT as f32 / 2.0
+                + focal_length * bottom_angle.tan();
+
         let wall_height =
-            (focal_length * 64.0)
-                / corrected_distance.max(1.0);
+            (wall_bottom_f - wall_top_f).max(1.0);
 
-        let wall_top =
-            ((HEIGHT as f32 / 2.0)
-                - wall_height / 2.0
-                + pitch_offset)
-                as i32;
+        let wall_top = wall_top_f as i32;
+        let wall_bottom = wall_bottom_f as i32;
 
-        let wall_bottom =
-            ((HEIGHT as f32 / 2.0)
-                + wall_height / 2.0
-                + pitch_offset)
-                as i32;
+        // Row distances are camera-forward depths. Convert them to
+        // distances along this column's horizontal ray for world sampling.
+        let ray_depth_scale =
+            1.0 / (player.angle - ray_angle).cos();
 
         let dx =
             (wall.end.x - wall.start.x).abs();
@@ -270,12 +291,14 @@ pub fn render_world<'a>(
             player.position.x
                 + ray_dir.x
                     * row_distance
+                    * ray_depth_scale
                     * 64.0;
 
         let world_y =
             player.position.y
                 + ray_dir.y
                     * row_distance
+                    * ray_depth_scale
                     * 64.0;
 
         for test_sector in &map.sectors {
@@ -426,12 +449,14 @@ pub fn render_world<'a>(
                 player.position.x
                     + ray_dir.x
                         * row_distance
+                        * ray_depth_scale
                         * 64.0;
 
             let world_y =
                 player.position.y
                     + ray_dir.y
                         * row_distance
+                        * ray_depth_scale
                         * 64.0;
 
             let tex_x =
