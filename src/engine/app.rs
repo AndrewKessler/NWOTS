@@ -21,7 +21,6 @@ use crate::weapons::
 use pixels::{
     Pixels,
     SurfaceTexture,
-    ScalingMode,
 };
 
 use winit::{
@@ -468,10 +467,7 @@ impl App {
             )
             .unwrap();
 
-        // Preserve the 640x480 (4:3) game image on widescreen displays.
-        pixels.set_scaling_mode(ScalingMode::Fill);
-
-        event_loop
+event_loop
     .run(
         move |event, target| {
 
@@ -858,7 +854,7 @@ impl App {
                                 if keycode == KeyCode::F11 && !event.repeat {
                                     if is_fullscreen {
                                         window.set_fullscreen(None);
-                                        window.set_inner_size(LogicalSize::new(WIDTH, HEIGHT));
+                                        window.request_inner_size(LogicalSize::new(WIDTH, HEIGHT));
                                     } else {
                                         window.set_fullscreen(Some(
                                             Fullscreen::Borderless(window.current_monitor())
