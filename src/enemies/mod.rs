@@ -181,8 +181,9 @@ pub fn update_enemy(
 
     if speed <= 0.0 {
 
-        enemy.animation =
-            "idle".to_string();
+        if enemy.animation != "idle" {
+            enemy.animation = "idle".to_string();
+        }
 
         enemy.animation_frame =
             0;
@@ -318,8 +319,9 @@ pub fn update_enemy(
     // RUN ANIMATION
     // ========================================================================
 
-    enemy.animation =
-        "run".to_string();
+    if enemy.animation != "run" {
+        enemy.animation = "run".to_string();
+    }
 
     enemy.animation_timer +=
         delta_time;
