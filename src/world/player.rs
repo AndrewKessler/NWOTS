@@ -1,6 +1,7 @@
 use glam::Vec2;
 
 use crate::weapons::WeaponState;
+use crate::util::constants::{FOV, WIDTH};
 use crate::world::{
     Inventory,
     PlayerStats,
@@ -28,6 +29,15 @@ pub struct Player {
 }
 
 impl Player {
+
+    /// Convert the camera pitch angle into a vertical screen-space offset.
+    /// The renderer uses this offset to project the world at the pitched view.
+    pub fn pitch_offset_pixels(&self) -> f32 {
+        let focal_length =
+            (WIDTH as f32 / 2.0) / (FOV / 2.0).tan();
+
+        focal_length * self.pitch.tan()
+    }
 
     pub fn new(
         position: Vec2,
