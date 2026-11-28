@@ -41,14 +41,14 @@ impl RenderWorkspace {
     }
 }
 
-pub fn render_world(
+pub fn render_world<'a>(
         frame: &mut [u8],
         player: &Player,
         map: &Map,
         textures: &HashMap<String, Texture>,
         skybox: Option<&Skybox>,
-        workspace: &mut RenderWorkspace,
-    ) -> &[f32] {
+        workspace: &'a mut RenderWorkspace,
+    ) -> &'a [f32] {
 
     for pixel in frame.chunks_exact_mut(4) {
         pixel[0] = 0;
