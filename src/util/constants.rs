@@ -10,6 +10,7 @@ pub const WALK_SPEED: f32 = 3.0;
 pub const RUN_MULTIPLIER: f32 = 2.0;
 
 pub const MOUSE_SENSITIVITY_X: f32 = 0.003;
-pub const MOUSE_SENSITIVITY_Y: f32 = 0.5;
+pub const MOUSE_SENSITIVITY_Y: f32 = 0.003;
 
-pub const MAX_PITCH: f32 = 120.0;
+// Maximum camera pitch: 50 degrees up or down, expressed in radians.
+pub const MAX_PITCH: f32 = 50.0 * std::f32::consts::PI / 180.0;
