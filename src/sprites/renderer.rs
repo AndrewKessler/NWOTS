@@ -15,21 +15,22 @@ use crate::world::{
     Player,
 };
 
-enum RenderSprite<'a> {
-    Item {
-        position: Vec2,
-        sprite_id: &'a str,
-        rotation: f32,
-        spin: bool,
-    },
+#[derive(Clone, Copy)]
+enum RenderSprite {
+    Item(usize),
+    Enemy(usize),
+}
 
-    Enemy {
-        position: Vec2,
-        enemy_id: &'a str,
-        angle: f32,
-        animation: &'a str,
-        animation_frame: usize,
-    },
+pub struct SpriteRenderWorkspace {
+    sprites: Vec<(f32, RenderSprite)>,
+}
+
+impl SpriteRenderWorkspace {
+    pub fn new() -> Self {
+        Self {
+            sprites: Vec::new(),
+        }
+    }
 }
 
 pub fn render_sprites(
@@ -39,17 +40,13 @@ pub fn render_sprites(
     registry: &SpriteRegistry,
     zbuffer: &[f32],
     item_spin_angle: f32,
+    workspace: &mut SpriteRenderWorkspace,
 ) {
-    let mut sprites:
-        Vec<(
-            f32,
-            RenderSprite,
-        )> =
-        Vec::new();
+    workspace.sprites.clear();
 
     // ITEMS
 
-    for item in &map.items {
+    for (index, item) in map.items.iter().enumerate() {
         let dx =
             item.position.x
                 - player.position.x;
@@ -62,30 +59,15 @@ pub fn render_sprites(
             dx * dx
                 + dy * dy;
 
-        sprites.push(
-            (
-                distance_squared,
-
-                RenderSprite::Item {
-                    position:
-                        item.position,
-
-                    sprite_id:
-                        &item.sprite_id,
-
-                    rotation:
-                        item.rotation,
-
-                    spin:
-                        item.spin,
-                },
-            )
-        );
+        workspace.sprites.push((
+            distance_squared,
+            RenderSprite::Item(index),
+        ));
     }
 
     // ENEMIES
 
-    for enemy in &map.enemies {
+    for (index, enemy) in map.enemies.iter().enumerate() {
         let dx =
             enemy.position.x
                 - player.position.x;
@@ -98,28 +80,10 @@ pub fn render_sprites(
             dx * dx
                 + dy * dy;
 
-        sprites.push(
-            (
-                distance_squared,
-
-                RenderSprite::Enemy {
-                    position:
-                        enemy.position,
-
-                    enemy_id:
-                        &enemy.enemy_id,
-
-                    angle:
-                        enemy.angle,
-
-                    animation:
-                        &enemy.animation,
-
-                    animation_frame:
-                        enemy.animation_frame,
-                },
-            )
-        );
+        workspace.sprites.push((
+            distance_squared,
+            RenderSprite::Enemy(index),
+        ));
     }
 
     // FAR → NEAR
@@ -129,7 +93,7 @@ pub fn render_sprites(
     // so opaque pixels correctly occlude
     // farther sprites.
 
-    sprites.sort_by(
+    workspace.sprites.sort_by(
         |a, b| {
             b.0.partial_cmp(
                 &a.0
@@ -138,21 +102,19 @@ pub fn render_sprites(
         }
     );
 
-    for (_, sprite)
-        in sprites
-    {
+    for (_, sprite) in workspace.sprites.iter().copied() {
         match sprite {
 
             // =========================================================
             // ITEM
             // =========================================================
 
-            RenderSprite::Item {
-                position,
-                sprite_id,
-                rotation,
-                spin,
-            } => {
+            RenderSprite::Item(item_index) => {
+                let item = &map.items[item_index];
+                let position = item.position;
+                let sprite_id = item.sprite_id.as_str();
+                let rotation = item.rotation;
+                let spin = item.spin;
 
                 let definition =
                     match registry.get(
@@ -268,13 +230,13 @@ pub fn render_sprites(
             // ENEMY
             // =========================================================
 
-            RenderSprite::Enemy {
-                position,
-                enemy_id,
-                angle,
-                animation,
-                animation_frame,
-            } => {
+            RenderSprite::Enemy(enemy_index) => {
+                let enemy = &map.enemies[enemy_index];
+                let position = enemy.position;
+                let enemy_id = enemy.enemy_id.as_str();
+                let angle = enemy.angle;
+                let animation = enemy.animation.as_str();
+                let animation_frame = enemy.animation_frame;
 
                 let definition =
                     match registry.get(
@@ -484,7 +446,7 @@ fn render_sprite(
         ((HEIGHT as f32
             - sprite_height)
             / 2.0
-            + player.pitch
+            + player.pitch_offset_pixels()
             - projected_ground_offset)
             as i32
             + offset_y;
