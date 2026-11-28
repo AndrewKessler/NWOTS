@@ -242,7 +242,7 @@ pub fn render_world(
         let mut active_sector =
             sector;
 
-        let row_distance = match row_distances[y] {
+        let row_distance = match row_distances[y as usize] {
             Some(distance) => distance,
             None => continue,
         };
