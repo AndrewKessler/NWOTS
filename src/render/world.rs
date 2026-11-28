@@ -46,92 +46,57 @@ pub fn render_world(
             WIDTH as usize
         ];
 
-        // SKYBOX BACKGROUND
-        //
-        // Render the skybox first so that transparent
-        // wall pixels can reveal it later.
+    // Build each horizontal camera ray once. These directions are shared
+    // by skybox sampling and wall casting, avoiding repeated sin/cos work.
+    let ray_directions: Vec<Vec2> =
+        (0..WIDTH as usize)
+            .map(|x| {
+                let ray_angle =
+                    player.angle
+                        - FOV / 2.0
+                        + (x as f32 / WIDTH as f32) * FOV;
 
-        if let Some(
-            skybox
-        ) =
-            skybox
-        {
+                Vec2::new(
+                    ray_angle.cos(),
+                    ray_angle.sin(),
+                )
+            })
+            .collect();
 
-            for y in 0..HEIGHT as usize {
+    // SKYBOX BACKGROUND
+    //
+    // Render the skybox first so that transparent wall pixels can reveal it later.
+    if let Some(skybox) = skybox {
+        let focal_length =
+            (WIDTH as f32 / 2.0) / (FOV / 2.0).tan();
 
-                let vertical =
-                    y as f32
-                        - HEIGHT as f32 / 2.0
-                        - player.pitch;
+        for y in 0..HEIGHT as usize {
+            let vertical =
+                y as f32 - HEIGHT as f32 / 2.0 - player.pitch;
 
-                let focal_length =
-                    (WIDTH as f32 / 2.0)
-                        /
-                        (FOV / 2.0).tan();
+            let sky_z = -vertical / focal_length;
 
-                let sky_z =
-                    -vertical
-                        /
-                        focal_length;
+            for (x, ray_dir) in ray_directions.iter().enumerate() {
+                let direction =
+                    glam::Vec3::new(ray_dir.x, ray_dir.y, sky_z);
 
-                for x in 0..WIDTH as usize {
+                let color = skybox.sample_direction(direction);
 
-                    let ray_angle =
-                        player.angle
-                            - FOV / 2.0
-                            + (
-                                x as f32
-                                /
-                                WIDTH as f32
-                            )
-                            * FOV;
-
-                    let direction =
-                        glam::Vec3::new(
-                            ray_angle.cos(),
-                            ray_angle.sin(),
-                            sky_z,
-                        );
-
-                    let color =
-                        skybox.sample_direction(
-                            direction,
-                        );
-
-                    let idx =
-                        (
-                            y * WIDTH as usize
-                            + x
-                        )
-                        * 4;
-
-                    frame[idx] =
-                        color[0];
-
-                    frame[idx + 1] =
-                        color[1];
-
-                    frame[idx + 2] =
-                        color[2];
-
-                    frame[idx + 3] =
-                        255;
-                }
+                let idx = (y * WIDTH as usize + x) * 4;
+                frame[idx] = color[0];
+                frame[idx + 1] = color[1];
+                frame[idx + 2] = color[2];
+                frame[idx + 3] = 255;
             }
         }
+    }
 
-        for x in 0..WIDTH as usize {
-
+    for x in 0..WIDTH as usize {
+        let ray_dir = ray_directions[x];
         let ray_angle =
             player.angle
                 - FOV / 2.0
                 + (x as f32 / WIDTH as f32) * FOV;
-
-        let ray_dir =
-            Vec2::new(
-                ray_angle.cos(),
-                ray_angle.sin(),
-            );
 
         let mut closest_distance =
             f32::MAX;
