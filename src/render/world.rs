@@ -398,7 +398,7 @@ pub fn render_world(
                 continue;
             }
 
-            let row_distance = match row_distances[y] {
+            let row_distance = match row_distances[y as usize] {
                 Some(distance) => distance,
                 None => continue,
             };
