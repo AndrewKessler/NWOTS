@@ -67,7 +67,7 @@ pub fn render_world(
         let ray_angle =
             player.angle - FOV / 2.0
                 + (x as f32 / WIDTH as f32) * FOV;
-        workspace.workspace.ray_directions[x] =
+        workspace.ray_directions[x] =
             Vec2::new(ray_angle.cos(), ray_angle.sin());
     }
 
@@ -112,7 +112,7 @@ pub fn render_world(
     }
 
     for x in 0..WIDTH as usize {
-        let ray_dir = ray_directions[x];
+        let ray_dir = workspace.ray_directions[x];
         let ray_angle =
             player.angle
                 - FOV / 2.0
@@ -400,7 +400,7 @@ pub fn render_world(
                 continue;
             }
 
-            let row_distance = match row_distances[y as usize] {
+            let row_distance = match workspace.row_distances[y as usize] {
                 Some(distance) => distance,
                 None => continue,
             };
