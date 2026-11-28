@@ -496,7 +496,7 @@ event_loop
                                 * MOUSE_SENSITIVITY_X;
 
                         player.pitch +=
-                            delta.1 as f32
+                            -delta.1 as f32
                                 * MOUSE_SENSITIVITY_Y;
 
                         player.pitch =
