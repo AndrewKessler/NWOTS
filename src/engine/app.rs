@@ -1,5 +1,5 @@
 use fontdue::Font;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::sync::Arc;
 use glam::Vec2;
@@ -410,6 +410,14 @@ impl App {
 
         let mut item_spin_angle =
             0.0f32;
+
+        // Reuse renderer scratch buffers across redraws.
+        let mut render_workspace =
+            crate::render::world::RenderWorkspace::new();
+
+        // Cutscene frames are immutable assets; decode each path only once.
+        let mut cutscene_textures =
+            HashMap::<String, Texture>::new();
 
         let mut use_pressed =
             false;
@@ -1519,12 +1527,17 @@ impl App {
                                         cutscene.current_path()
                                     {
 
+                                        let texture_key =
+                                            path.to_string_lossy().into_owned();
+
                                         let texture =
-                                            Texture::load(
-                                                path
-                                                    .to_str()
-                                                    .unwrap()
-                                            );
+                                            cutscene_textures
+                                                .entry(texture_key)
+                                                .or_insert_with(|| {
+                                                    Texture::load(
+                                                        path.to_str().unwrap()
+                                                    )
+                                                });
 
                                         let copy_len =
                                             frame.len()
@@ -1605,6 +1618,7 @@ impl App {
                                     &map,
                                     &textures.textures,
                                     skybox.as_ref(),
+                                    &mut render_workspace,
                                 );
 
                                 render_sprites(
@@ -1701,6 +1715,7 @@ impl App {
                                     &map,
                                     &textures.textures,
                                     skybox.as_ref(),
+                                    &mut render_workspace,
                                 );
 
                             render_sprites(
