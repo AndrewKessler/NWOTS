@@ -73,16 +73,31 @@ pub fn render_world<'a>(
             Vec2::new(ray_angle.cos(), ray_angle.sin());
     }
 
-    // Row distance depends only on the screen row and camera pitch, not
-    // on the horizontal ray. Cache it once for both floor and ceiling passes.
+    // Use the pinhole-camera vertical ray angle for each screen row.
+    // This keeps floor/ceiling perspective correct at every camera pitch.
+    let focal_length =
+        (WIDTH as f32 / 2.0) / (FOV / 2.0).tan();
+
     workspace.row_distances.resize(HEIGHT as usize, None);
     for y in 0..HEIGHT as usize {
-        let p = y as f32 - HEIGHT as f32 / 2.0 - pitch_offset;
-        workspace.row_distances[y] = if p.abs() < 0.1 {
-            None
-        } else {
-            Some((HEIGHT as f32 / 2.0) / p.abs())
-        };
+        let screen_offset =
+            y as f32 - HEIGHT as f32 / 2.0;
+
+        let ray_angle =
+            (screen_offset / focal_length).atan()
+                - player.pitch;
+
+        let vertical_slope =
+            ray_angle.tan();
+
+        workspace.row_distances[y] =
+            if vertical_slope.abs() < 0.001 {
+                None
+            } else {
+                // The camera is 32 world units above the floor/ceiling;
+                // world coordinates below are scaled by 64.
+                Some(0.5 / vertical_slope.abs())
+            };
     }
 
     // SKYBOX BACKGROUND
@@ -196,7 +211,7 @@ pub fn render_world<'a>(
             corrected_distance;
 
         let wall_height =
-            (HEIGHT as f32 * 64.0)
+            (focal_length * 64.0)
                 / corrected_distance.max(1.0);
 
         let wall_top =
