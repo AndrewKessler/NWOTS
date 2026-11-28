@@ -63,6 +63,24 @@ pub fn render_world(
             })
             .collect();
 
+    // Row distance depends only on the screen row and camera pitch, not
+    // on the horizontal ray. Cache it once for both floor and ceiling passes.
+    let row_distances: Vec<Option<f32>> =
+        (0..HEIGHT as usize)
+            .map(|y| {
+                let p =
+                    y as f32
+                        - HEIGHT as f32 / 2.0
+                        - player.pitch;
+
+                if p.abs() < 0.1 {
+                    None
+                } else {
+                    Some((HEIGHT as f32 / 2.0) / p.abs())
+                }
+            })
+            .collect();
+
     // SKYBOX BACKGROUND
     //
     // Render the skybox first so that transparent wall pixels can reveal it later.
@@ -224,18 +242,10 @@ pub fn render_world(
         let mut active_sector =
             sector;
 
-        let p =
-            y as f32
-                - HEIGHT as f32 / 2.0
-                - player.pitch;
-
-        if p.abs() < 0.1 {
-            continue;
-        }
-
-        let row_distance =
-            (HEIGHT as f32 / 2.0)
-                / p.abs();
+        let row_distance = match row_distances[y] {
+            Some(distance) => distance,
+            None => continue,
+        };
 
         let world_x =
             player.position.x
@@ -388,18 +398,10 @@ pub fn render_world(
                 continue;
             }
 
-            let p =
-                y as f32
-                    - HEIGHT as f32 / 2.0
-                    - player.pitch;
-
-            if p.abs() < 0.1 {
-                continue;
-            }
-
-            let row_distance =
-                (HEIGHT as f32 / 2.0)
-                    / p.abs();
+            let row_distance = match row_distances[y] {
+                Some(distance) => distance,
+                None => continue,
+            };
 
             let world_x =
                 player.position.x
