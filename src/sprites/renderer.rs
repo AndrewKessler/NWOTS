@@ -413,8 +413,11 @@ fn render_sprite(
             / FOV)
             * WIDTH as f32;
 
+    let focal_length =
+        (WIDTH as f32 / 2.0) / (FOV / 2.0).tan();
+
     let base_sprite_height =
-        (HEIGHT as f32
+        (focal_length
             * world_height)
             / distance;
 
@@ -440,7 +443,7 @@ fn render_sprite(
     let projected_ground_offset =
         (ground_offset
             / distance)
-            * HEIGHT as f32;
+            * focal_length;
 
     let top =
         ((HEIGHT as f32
