@@ -21,6 +21,7 @@ use crate::weapons::
 use pixels::{
     Pixels,
     SurfaceTexture,
+    ScalingMode,
 };
 
 use winit::{
@@ -37,7 +38,7 @@ use winit::{
         KeyCode,
         PhysicalKey,
     },
-    window::WindowBuilder,
+    window::{Fullscreen, WindowBuilder},
 };
 
 use crate::assets::TextureRegistry;
@@ -49,6 +50,9 @@ use crate::render::draw_text;
 use crate::util::constants::{
     HEIGHT,
     WIDTH,
+    MOUSE_SENSITIVITY_X,
+    MOUSE_SENSITIVITY_Y,
+    MAX_PITCH,
 };
 use crate::world::Player;
 
@@ -415,12 +419,17 @@ impl App {
         let mut render_workspace =
             crate::render::world::RenderWorkspace::new();
 
+        let mut sprite_workspace =
+            crate::sprites::SpriteRenderWorkspace::new();
+
         // Cutscene frames are immutable assets; decode each path only once.
         let mut cutscene_textures =
             HashMap::<String, Texture>::new();
 
         let mut use_pressed =
             false;
+
+        let mut is_fullscreen = false;
 
         let event_loop =
             EventLoop::new()
@@ -459,6 +468,9 @@ impl App {
             )
             .unwrap();
 
+        // Preserve the 640x480 (4:3) game image on widescreen displays.
+        pixels.set_scaling_mode(ScalingMode::Fill);
+
         event_loop
     .run(
         move |event, target| {
@@ -485,17 +497,26 @@ impl App {
 
                         player.angle +=
                             delta.0 as f32
-                                * 0.003;
+                                * MOUSE_SENSITIVITY_X;
 
                         player.pitch +=
                             delta.1 as f32
-                                * 0.50;
+                                * MOUSE_SENSITIVITY_Y;
 
                         player.pitch =
                             player.pitch.clamp(
-                                -80.0,
-                                80.0,
+                                -MAX_PITCH,
+                                MAX_PITCH,
                             );
+                    }
+                }
+
+                Event::WindowEvent {
+                    event: WindowEvent::Resized(size),
+                    ..
+                } => {
+                    if size.width > 0 && size.height > 0 {
+                        pixels.resize_surface(size.width, size.height).unwrap();
                     }
                 }
 
@@ -833,6 +854,19 @@ impl App {
                         match event.state {
 
                             ElementState::Pressed => {
+
+                                if keycode == KeyCode::F11 {
+                                    if is_fullscreen {
+                                        window.set_fullscreen(None);
+                                        window.set_inner_size(LogicalSize::new(WIDTH, HEIGHT));
+                                    } else {
+                                        window.set_fullscreen(Some(
+                                            Fullscreen::Borderless(window.current_monitor())
+                                        ));
+                                    }
+
+                                    is_fullscreen = !is_fullscreen;
+                                }
 
                                 keys.insert(
                                     keycode
@@ -1466,14 +1500,8 @@ impl App {
                         death_timer +=
                             1.0 / 60.0;
 
-                        player.pitch +=
-                            1.5;
-
-                        if player.pitch > 80.0 {
-
-                            player.pitch =
-                                80.0;
-                        }
+                        player.pitch =
+                            (player.pitch + 0.015).min(MAX_PITCH);
                     }
 
                     use_pressed =
@@ -1628,6 +1656,7 @@ impl App {
                                     &sprite_registry,
                                     &zbuffer,
                                     item_spin_angle,
+                                    &mut sprite_workspace,
                                 );
 
                                 for exit in &map.exits {
@@ -1725,6 +1754,7 @@ impl App {
                                 &sprite_registry,
                                 &zbuffer,
                                 item_spin_angle,
+                                    &mut sprite_workspace,
                             );
 
                             if player
