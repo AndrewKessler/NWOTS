@@ -25,13 +25,30 @@ use crate::util::constants::{
     TEXTURE_SIZE,
 };
 
+pub struct RenderWorkspace {
+    zbuffer: Vec<f32>,
+    ray_directions: Vec<Vec2>,
+    row_distances: Vec<Option<f32>>,
+}
+
+impl RenderWorkspace {
+    pub fn new() -> Self {
+        Self {
+            zbuffer: Vec::new(),
+            ray_directions: Vec::new(),
+            row_distances: Vec::new(),
+        }
+    }
+}
+
 pub fn render_world(
         frame: &mut [u8],
         player: &Player,
         map: &Map,
         textures: &HashMap<String, Texture>,
         skybox: Option<&Skybox>,
-    ) -> Vec<f32> {
+        workspace: &mut RenderWorkspace,
+    ) -> &[f32] {
 
     for pixel in frame.chunks_exact_mut(4) {
         pixel[0] = 0;
@@ -40,46 +57,31 @@ pub fn render_world(
         pixel[3] = 255;
     }
 
-    let mut zbuffer =
-        vec![
-            f32::MAX;
-            WIDTH as usize
-        ];
+    workspace.zbuffer.resize(WIDTH as usize, f32::MAX);
+    workspace.zbuffer.fill(f32::MAX);
 
     // Build each horizontal camera ray once. These directions are shared
     // by skybox sampling and wall casting, avoiding repeated sin/cos work.
-    let ray_directions: Vec<Vec2> =
-        (0..WIDTH as usize)
-            .map(|x| {
-                let ray_angle =
-                    player.angle
-                        - FOV / 2.0
-                        + (x as f32 / WIDTH as f32) * FOV;
-
-                Vec2::new(
-                    ray_angle.cos(),
-                    ray_angle.sin(),
-                )
-            })
-            .collect();
+    workspace.ray_directions.resize(WIDTH as usize, Vec2::ZERO);
+    for x in 0..WIDTH as usize {
+        let ray_angle =
+            player.angle - FOV / 2.0
+                + (x as f32 / WIDTH as f32) * FOV;
+        workspace.workspace.ray_directions[x] =
+            Vec2::new(ray_angle.cos(), ray_angle.sin());
+    }
 
     // Row distance depends only on the screen row and camera pitch, not
     // on the horizontal ray. Cache it once for both floor and ceiling passes.
-    let row_distances: Vec<Option<f32>> =
-        (0..HEIGHT as usize)
-            .map(|y| {
-                let p =
-                    y as f32
-                        - HEIGHT as f32 / 2.0
-                        - player.pitch;
-
-                if p.abs() < 0.1 {
-                    None
-                } else {
-                    Some((HEIGHT as f32 / 2.0) / p.abs())
-                }
-            })
-            .collect();
+    workspace.row_distances.resize(HEIGHT as usize, None);
+    for y in 0..HEIGHT as usize {
+        let p = y as f32 - HEIGHT as f32 / 2.0 - player.pitch;
+        workspace.row_distances[y] = if p.abs() < 0.1 {
+            None
+        } else {
+            Some((HEIGHT as f32 / 2.0) / p.abs())
+        };
+    }
 
     // SKYBOX BACKGROUND
     //
@@ -94,7 +96,7 @@ pub fn render_world(
 
             let sky_z = -vertical / focal_length;
 
-            for (x, ray_dir) in ray_directions.iter().enumerate() {
+            for (x, ray_dir) in workspace.ray_directions.iter().enumerate() {
                 let direction =
                     glam::Vec3::new(ray_dir.x, ray_dir.y, sky_z);
 
@@ -188,7 +190,7 @@ pub fn render_world(
                 * (player.angle - ray_angle)
                     .cos();
 
-        zbuffer[x] =
+        workspace.zbuffer[x] =
             corrected_distance;
 
         let wall_height =
@@ -242,7 +244,7 @@ pub fn render_world(
         let mut active_sector =
             sector;
 
-        let row_distance = match row_distances[y as usize] {
+        let row_distance = match workspace.row_distances[y as usize] {
             Some(distance) => distance,
             None => continue,
         };
@@ -470,7 +472,7 @@ pub fn render_world(
                 }
     }
 
-    zbuffer
+    &workspace.zbuffer
 }
 
 fn apply_light(
