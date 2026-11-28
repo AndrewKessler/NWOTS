@@ -1,5 +1,5 @@
 use fontdue::Font;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::fs;
 use std::sync::Arc;
 use glam::Vec2;
@@ -422,9 +422,9 @@ impl App {
         let mut sprite_workspace =
             crate::sprites::SpriteRenderWorkspace::new();
 
-        // Cutscene frames are immutable assets; decode each path only once.
-        let mut cutscene_textures =
-            HashMap::<String, Texture>::new();
+        // Keep only the current cutscene frame decoded; do not retain every
+        // frame in a long sequence in memory.
+        let mut cutscene_texture: Option<(String, Texture)> = None;
 
         let mut use_pressed =
             false;
@@ -855,7 +855,7 @@ impl App {
 
                             ElementState::Pressed => {
 
-                                if keycode == KeyCode::F11 {
+                                if keycode == KeyCode::F11 && !event.repeat {
                                     if is_fullscreen {
                                         window.set_fullscreen(None);
                                         window.set_inner_size(LogicalSize::new(WIDTH, HEIGHT));
@@ -1558,14 +1558,19 @@ impl App {
                                         let texture_key =
                                             path.to_string_lossy().into_owned();
 
+                                        if cutscene_texture
+                                            .as_ref()
+                                            .map(|(cached_path, _)| cached_path.as_str())
+                                            != Some(texture_key.as_str())
+                                        {
+                                            cutscene_texture = Some((
+                                                texture_key.clone(),
+                                                Texture::load(path.to_str().unwrap()),
+                                            ));
+                                        }
+
                                         let texture =
-                                            cutscene_textures
-                                                .entry(texture_key)
-                                                .or_insert_with(|| {
-                                                    Texture::load(
-                                                        path.to_str().unwrap()
-                                                    )
-                                                });
+                                            &cutscene_texture.as_ref().unwrap().1;
 
                                         let copy_len =
                                             frame.len()
