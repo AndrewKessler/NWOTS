@@ -50,8 +50,6 @@ pub fn render_world<'a>(
         workspace: &'a mut RenderWorkspace,
     ) -> &'a [f32] {
 
-    let pitch_offset = player.pitch_offset_pixels();
-
     for pixel in frame.chunks_exact_mut(4) {
         pixel[0] = 0;
         pixel[1] = 0;
