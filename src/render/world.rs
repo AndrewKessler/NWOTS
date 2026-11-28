@@ -50,6 +50,8 @@ pub fn render_world<'a>(
         workspace: &'a mut RenderWorkspace,
     ) -> &'a [f32] {
 
+    let pitch_offset = pitch_offset_offset_pixels();
+
     for pixel in frame.chunks_exact_mut(4) {
         pixel[0] = 0;
         pixel[1] = 0;
@@ -75,7 +77,7 @@ pub fn render_world<'a>(
     // on the horizontal ray. Cache it once for both floor and ceiling passes.
     workspace.row_distances.resize(HEIGHT as usize, None);
     for y in 0..HEIGHT as usize {
-        let p = y as f32 - HEIGHT as f32 / 2.0 - player.pitch;
+        let p = y as f32 - HEIGHT as f32 / 2.0 - pitch_offset;
         workspace.row_distances[y] = if p.abs() < 0.1 {
             None
         } else {
@@ -92,7 +94,7 @@ pub fn render_world<'a>(
 
         for y in 0..HEIGHT as usize {
             let vertical =
-                y as f32 - HEIGHT as f32 / 2.0 - player.pitch;
+                y as f32 - HEIGHT as f32 / 2.0 - pitch_offset;
 
             let sky_z = -vertical / focal_length;
 
@@ -200,13 +202,13 @@ pub fn render_world<'a>(
         let wall_top =
             ((HEIGHT as f32 / 2.0)
                 - wall_height / 2.0
-                + player.pitch)
+                + pitch_offset)
                 as i32;
 
         let wall_bottom =
             ((HEIGHT as f32 / 2.0)
                 + wall_height / 2.0
-                + player.pitch)
+                + pitch_offset)
                 as i32;
 
         let dx =
