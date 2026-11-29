@@ -408,13 +408,13 @@ fn render_sprite(
         return;
     }
 
-    let screen_x =
-        ((relative_angle + FOV / 2.0)
-            / FOV)
-            * WIDTH as f32;
-
     let focal_length =
         (WIDTH as f32 / 2.0) / (FOV / 2.0).tan();
+
+    // Match the wall renderer's rectilinear pinhole projection.
+    let screen_x =
+        WIDTH as f32 / 2.0
+            + focal_length * relative_angle.tan();
 
     let base_sprite_height =
         (focal_length
