@@ -60,21 +60,28 @@ pub fn render_world<'a>(
     workspace.zbuffer.resize(WIDTH as usize, f32::MAX);
     workspace.zbuffer.fill(f32::MAX);
 
-    // Build each horizontal camera ray once. These directions are shared
-    // by skybox sampling and wall casting, avoiding repeated sin/cos work.
+    // Use one pinhole-camera focal length for both horizontal and vertical
+    // projection. Pixel columns map to angles with atan(x / focal_length),
+    // rather than distributing angles linearly (which is equidistant).
+    let focal_length =
+        (WIDTH as f32 / 2.0) / (FOV / 2.0).tan();
+
+    // Build each horizontal camera ray once. Pixel-centre sampling keeps
+    // the left and right halves symmetric around the optical axis.
     workspace.ray_directions.resize(WIDTH as usize, Vec2::ZERO);
     for x in 0..WIDTH as usize {
+        let screen_offset =
+            x as f32 + 0.5 - WIDTH as f32 / 2.0;
+
         let ray_angle =
-            player.angle - FOV / 2.0
-                + (x as f32 / WIDTH as f32) * FOV;
+            player.angle
+                + (screen_offset / focal_length).atan();
+
         workspace.ray_directions[x] =
             Vec2::new(ray_angle.cos(), ray_angle.sin());
     }
 
-    // Use the pinhole-camera vertical ray angle for each screen row.
-    // This keeps floor/ceiling perspective correct at every camera pitch.
-    let focal_length =
-        (WIDTH as f32 / 2.0) / (FOV / 2.0).tan();
+    // Use the same pinhole-camera focal length for vertical projection.
 
     workspace.row_distances.resize(HEIGHT as usize, None);
     for y in 0..HEIGHT as usize {
@@ -134,9 +141,7 @@ pub fn render_world<'a>(
     for x in 0..WIDTH as usize {
         let ray_dir = workspace.ray_directions[x];
         let ray_angle =
-            player.angle
-                - FOV / 2.0
-                + (x as f32 / WIDTH as f32) * FOV;
+            ray_dir.y.atan2(ray_dir.x);
 
         let mut closest_distance =
             f32::MAX;
