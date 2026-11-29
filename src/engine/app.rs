@@ -1230,8 +1230,10 @@ event_loop
                                         continue,
                                 };
 
+                            // Give enemy movement a larger collision footprint
+                            // so sprites cannot push as deeply into solid walls.
                             let radius =
-                                definition.radius;
+                                definition.radius * 2.0;
 
                             let speed =
                                 definition.speed;
