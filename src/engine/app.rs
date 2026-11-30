@@ -1204,8 +1204,8 @@ event_loop
                             }
                         }
 
-                        // Match the player's wall clearance to the crawler's
-                        // enlarged movement collision radius (4x its sprite radius).
+                        // Keep player clearance at half the crawler's
+                        // collision radius (2x the crawler's sprite radius).
                         let player_collision_radius =
                             map.enemies
                                 .iter()
