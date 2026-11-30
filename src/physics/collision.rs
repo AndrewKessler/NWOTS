@@ -8,6 +8,7 @@ use crate::world::{
 pub fn collision_check(
     position: Vec2,
     map: &Map,
+    collision_radius: f32,
 ) -> bool {
 
     for sector in &map.sectors {
@@ -49,7 +50,7 @@ pub fn collision_check(
                         (position - closest)
                             .length();
 
-                    if distance < 10.0 {
+                    if distance < collision_radius {
                         return false;
                     }
                 }
