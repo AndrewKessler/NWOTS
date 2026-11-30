@@ -20,6 +20,7 @@ pub fn update_player(
     player: &mut Player,
     keys: &HashSet<KeyCode>,
     map: &Map,
+    collision_radius: f32,
 ) {
 
     let mut speed =
@@ -83,6 +84,7 @@ pub fn update_player(
     if collision_check(
         new_position,
         map,
+        collision_radius,
     ) {
 
         player.position =
