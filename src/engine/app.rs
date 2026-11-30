@@ -1707,7 +1707,7 @@ event_loop
                                             &menu_font,
                                             &exit.prompt,
                                             40,
-                                            40,
+                                            80,
                                             20.0,
                                             [255, 255, 0],
                                         );
