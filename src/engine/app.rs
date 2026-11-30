@@ -1204,10 +1204,29 @@ event_loop
                             }
                         }
 
+                        // Match the player's wall clearance to the crawler's
+                        // enlarged movement collision radius (4x its sprite radius).
+                        let player_collision_radius =
+                            map.enemies
+                                .iter()
+                                .find(|enemy|
+                                    enemy.enemy_id
+                                        .to_ascii_lowercase()
+                                        .contains("crawler")
+                                )
+                                .and_then(|enemy|
+                                    sprite_registry.get(&enemy.enemy_id)
+                                )
+                                .map(|definition|
+                                    definition.radius * 4.0
+                                )
+                                .unwrap_or(32.0);
+
                         update_player(
                             &mut player,
                             &keys,
                             &map,
+                            player_collision_radius,
                         );
 
                         map.enemies.retain(
@@ -1230,10 +1249,17 @@ event_loop
                                         continue,
                                 };
 
-                            // Give enemy movement a larger collision footprint
-                            // so sprites cannot push as deeply into solid walls.
+                            // Keep the general enemy clearance at 2x, and
+                            // give the crawler another 2x increase (4x total).
                             let radius =
-                                definition.radius * 2.0;
+                                if enemy.enemy_id
+                                    .to_ascii_lowercase()
+                                    .contains("crawler")
+                                {
+                                    definition.radius * 4.0
+                                } else {
+                                    definition.radius * 2.0
+                                };
 
                             let speed =
                                 definition.speed;
