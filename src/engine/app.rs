@@ -5,7 +5,6 @@ use std::sync::Arc;
 use glam::Vec2;
 
 use crate::util::raycast_wall;
-use crate::render::draw_world_text;
 use crate::engine::GameState;
 use crate::engine::LevelTransition;
 use crate::audio::AudioManager;
@@ -1703,12 +1702,27 @@ event_loop
                                         !exit.prompt.is_empty()
                                     {
 
-                                        draw_world_text(
+                                        let prompt_width: f32 = exit
+                                            .prompt
+                                            .chars()
+                                            .map(|character| {
+                                                menu_font
+                                                    .metrics(character, 20.0)
+                                                    .advance_width
+                                            })
+                                            .sum();
+
+                                        let prompt_x =
+                                            ((WIDTH as f32 - prompt_width) / 2.0) as i32;
+
+                                        draw_text(
                                             frame,
                                             &menu_font,
                                             &exit.prompt,
-                                            exit.position,
-                                            &player,
+                                            prompt_x,
+                                            HEIGHT as i32 - 80,
+                                            20.0,
+                                            [255, 255, 0],
                                         );
                                     }
                                 }
