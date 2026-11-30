@@ -5,9 +5,10 @@ use crate::world::{
     WallType,
 };
 
-/// Move the player while resolving wall contact by removing only the
-/// component of movement directed into the wall. The remaining component
-/// therefore slides along the wall. Repeated passes handle corners.
+/// Resolve the desired player position against solid walls. The correction
+/// is applied along the wall-contact normal, preserving the tangential
+/// component of movement so the player naturally slides along walls.
+/// Repeated passes resolve two-wall corners.
 pub fn move_with_wall_sliding(
     start: Vec2,
     displacement: Vec2,
@@ -15,19 +16,12 @@ pub fn move_with_wall_sliding(
     collision_radius: f32,
 ) -> Vec2 {
 
-    let mut position = start;
-    let mut remaining = displacement;
+    let mut candidate = start + displacement;
 
-    // A few passes allow the movement to slide along one wall and then
-    // resolve a second wall at a corner without locking all movement.
+    // Re-project the candidate out of overlapping wall clearance zones.
+    // Multiple passes allow two intersecting walls to constrain a corner.
     for _ in 0..4 {
-
-        if remaining.length_squared() <= 0.000001 {
-            break;
-        }
-
-        let mut candidate = position + remaining;
-        let mut collided = false;
+        let mut corrected = false;
 
         for sector in &map.sectors {
             for wall in &sector.walls {
@@ -57,37 +51,29 @@ pub fn move_with_wall_sliding(
                 let normal = if distance > 0.0001 {
                     offset / distance
                 } else {
-                    // If exactly on the wall line, choose the side opposing
-                    // this movement so the player is pushed out consistently.
+                    // If exactly on the wall line, push away from it using
+                    // a stable perpendicular direction.
                     let perpendicular =
                         Vec2::new(-wall_segment.y, wall_segment.x).normalize();
-                    if remaining.dot(perpendicular) > 0.0 {
+                    let movement_direction = displacement;
+                    if movement_direction.dot(perpendicular) > 0.0 {
                         -perpendicular
                     } else {
                         perpendicular
                     }
                 };
 
-                // Keep the player outside the collision radius.
+                // Correct only the component normal to the wall. The
+                // candidate's tangential position is preserved (sliding).
                 candidate += normal * (collision_radius - distance);
-
-                // Remove only movement directed into the wall. Tangential
-                // movement is retained, producing natural wall sliding.
-                let into_wall = remaining.dot(normal);
-                if into_wall < 0.0 {
-                    remaining -= normal * into_wall;
-                }
-
-                collided = true;
+                corrected = true;
             }
         }
 
-        position = candidate;
-
-        if !collided {
+        if !corrected {
             break;
         }
     }
 
-    position
+    candidate
 }
