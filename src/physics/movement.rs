@@ -9,7 +9,7 @@ use crate::world::{
     Player,
 };
 
-use crate::physics::collision::collision_check;
+use crate::physics::collision::move_with_wall_sliding;
 
 use crate::util::constants::{
     WALK_SPEED,
@@ -81,13 +81,11 @@ pub fn update_player(
             right * speed;
     }
 
-    if collision_check(
-        new_position,
-        map,
-        collision_radius,
-    ) {
-
-        player.position =
-            new_position;
-    }
+    player.position =
+        move_with_wall_sliding(
+            player.position,
+            new_position - player.position,
+            map,
+            collision_radius,
+        );
 }
