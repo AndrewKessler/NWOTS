@@ -1218,9 +1218,9 @@ event_loop
                                     sprite_registry.get(&enemy.enemy_id)
                                 )
                                 .map(|definition|
-                                    definition.radius * 4.0
+                                    definition.radius * 2.0
                                 )
-                                .unwrap_or(32.0);
+                                .unwrap_or(16.0);
 
                         update_player(
                             &mut player,
